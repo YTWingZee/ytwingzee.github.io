@@ -1,0 +1,31 @@
+name: Обновить число подписчиков
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Спросить YouTube
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: |
+          n=$(curl -fsS -H "X-goog-api-key: $YT_API_KEY" \
+            'https://www.googleapis.com/youtube/v3/channels?part=statistics&forHandle=wingzee_yt' \
+            | jq -er '.items[0].statistics.subscriberCount | tonumber')
+          echo "{\"subscribers\": $n}" > subs.json
+      - name: Сохранить, если изменилось
+        run: |
+          git add subs.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Обновить число подписчиков'
+          git push
